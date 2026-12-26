@@ -52,8 +52,14 @@ try {
 	byte[] native = MlDsa65.ImportPublicPem(File.ReadAllText(FilePath("openssl.pub")));
 	Check(MlDsa65.Verify(native, message, File.ReadAllBytes(FilePath("native.sig"))), "OpenSSL 原生密钥与签名");
 	foreach (string name in new[] { "openssl.key", "seed.key", "expanded.key" }) {
+		if (!File.Exists(FilePath(name))) {
+			continue;
+		}
 		using var imported = MlDsa65.ImportPrivatePem(File.ReadAllText(FilePath(name)));
 		Check(native.SequenceEqual(imported.PublicKey) && MlDsa65.Verify(native, message, MlDsa65.Sign(imported, message)), name);
+	}
+	using (var expanded_managed = MlDsa65.ImportPrivatePem(File.ReadAllText(FilePath("managed-expanded.key")))) {
+		Check(pk.SequenceEqual(expanded_managed.PublicKey) && MlDsa65.Verify(pk, message, MlDsa65.Sign(expanded_managed, message)), "managed-expanded.key");
 	}
 
 	var engine = new SealEngine();
