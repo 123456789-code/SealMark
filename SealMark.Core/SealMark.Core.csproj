@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsAotCompatible>true</IsAotCompatible>
+		<JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+
+		<!-- NuGet 开源发包元数据 -->
+		<PackageId>SealMark.Core</PackageId>
+		<Version>1.0.0</Version>
+		<Authors>Wang125510</Authors>
+		<Description>Zero-dependency post-quantum (NIST FIPS 204 ML-DSA-65 + SHA3-512) invisible PDF logo steganography signing, per-page watermarking, and verification library.</Description>
+		<PackageTags>pdf;steganography;post-quantum;ml-dsa;ml-dsa-65;fips-204;sha3;seal;watermark;signature;aot</PackageTags>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>icon.png</PackageIcon>
+		<PackageProjectUrl>https://github.com/123456789-code/SealMark</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/123456789-code/SealMark.git</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Include="..\README.md" Pack="true" PackagePath="\" />
+		<None Include="..\SealMark.Studio\Assets\sealmark.png" Pack="true" PackagePath="icon.png" />
+	</ItemGroup>
+</Project>

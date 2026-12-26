@@ -1,0 +1,17 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+	<!-- 扁平圆角底板（深翠绿） -->
+	<rect x="8" y="8" width="240" height="240" rx="54" fill="#0F6B56" />
+	<!-- 文档主体（纯白扁平页） -->
+	<path d="M62 46 H144 L186 88 V192 A14 14 0 0 1 172 206 H62 A14 14 0 0 1 48 192 V60 A14 14 0 0 1 62 46 Z" fill="#FFFFFF" />
+	<!-- 文档折角 -->
+	<path d="M144 46 V74 A14 14 0 0 0 158 88 H186 Z" fill="#9FE2CE" />
+	<!-- 极简文档行占位 -->
+	<rect x="70" y="96" width="58" height="11" rx="5.5" fill="#CFE9E0" />
+	<rect x="70" y="120" width="84" height="11" rx="5.5" fill="#CFE9E0" />
+	<rect x="70" y="144" width="50" height="11" rx="5.5" fill="#CFE9E0" />
+	<!-- 右下角几何防伪印章徽章（留白隔离环 + 亮翠绿实心圆 + 白色校验勾） -->
+	<circle cx="174" cy="174" r="56" fill="#0F6B56" />
+	<circle cx="174" cy="174" r="46" fill="#18A87E" />
+	<circle cx="174" cy="174" r="35" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-dasharray="6 5" opacity="0.72" />
+	<path d="M156 175 L169 188 L194 161" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

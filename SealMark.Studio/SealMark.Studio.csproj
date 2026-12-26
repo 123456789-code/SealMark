@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+		<UseWPF>true</UseWPF>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AssemblyName>SealMark.Studio</AssemblyName>
+		<ApplicationIcon>Assets\sealmark.ico</ApplicationIcon>
+	</PropertyGroup>
+	<ItemGroup>
+		<Resource Include="Assets\sealmark.ico" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SealMark.Core\SealMark.Core.csproj" />
+	</ItemGroup>
+</Project>

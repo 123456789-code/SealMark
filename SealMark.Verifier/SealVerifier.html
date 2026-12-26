@@ -1,0 +1,770 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SealMark · 离线验签</title>
+<style>
+:root {
+	color-scheme: light;
+	--bg: #f2f5f8; --surface: #fff; --tint: #f5f9fc; --line: #d7e1e9;
+	--ink: #132e47; --sub: #52687b; --accent: #00694f; --soft: #e1f5ed;
+	--danger: #ac283b; --warning: #925706; --focus: #0a67bb;
+	font: 16px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #0d1726; --surface: #162537; --tint: #112032; --line: #33475e;
+	--ink: #edf5ff; --sub: #aabed3; --accent: #64e5be; --soft: #123e37;
+	--danger: #ff9ba6; --warning: #ffc979; --focus: #98cbff;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, dl, dd { margin: 0 }
+body { background: var(--bg); color: var(--ink) }
+button, textarea { color: inherit; font: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 9px }
+button { padding: 10px 16px; min-height: 46px; font-size: .9rem; cursor: pointer; transition: background .16s, border-color .16s }
+button:hover { border-color: var(--accent); background: var(--soft) }
+button:active { opacity: .76 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+button.primary { background: var(--accent); color: var(--surface); border: none; font-weight: 650 }
+button.primary:hover { filter: brightness(1.12) }
+button:disabled { cursor: wait; opacity: .7 }
+svg { display: block; flex: none }
+header { background: var(--surface); border-bottom: 1px solid var(--line) }
+nav, main { margin: 0 auto; width: min(1112px, 92%) }
+nav, .row, .brand, .actions, .key { display: flex; align-items: center; gap: 12px }
+nav, .row, .key { justify-content: space-between }
+nav { min-height: 80px }
+.brand { font-weight: 750; font-size: 1.4rem; letter-spacing: -.7px }
+.brand svg, .symbol { color: var(--accent) }
+.actions { flex-wrap: wrap }
+main { padding: 44px 0 64px }
+h1 { font-size: clamp(1.65rem, 4vw, 2.2rem); letter-spacing: -.035em; line-height: 1.35 }
+h2 { font-size: 1.1rem }
+p, dt, small { color: var(--sub) }
+p { margin-top: 8px; font-size: .94rem }
+small { font-size: .82rem }
+code, .tag, .eyebrow { font: .85rem/1.65 Consolas, monospace }
+.tag, .counter { color: var(--accent); background: var(--soft); border-radius: 30px; padding: 4px 12px }
+.eyebrow { color: var(--accent); font-weight: bold; letter-spacing: .13em; margin-bottom: 8px }
+.grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); align-items: start; gap: 22px; margin-top: 28px }
+.panel, dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: clamp(18px, 2.4vw, 28px); box-shadow: 0 5px 20px #14345906; min-width: 0 }
+#drop { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin-top: 20px; background: var(--tint); padding: 44px 16px; border: 1.5px dashed var(--sub); border-radius: 13px }
+#drop.over { background: var(--soft); border-color: var(--accent) }
+#drop strong { font-size: 1.16rem; margin-top: 16px }
+#drop button { margin-top: 22px }
+#name, #notice, dd, #status, #key_error { overflow-wrap: anywhere; white-space: pre-wrap }
+#name { max-width: 100% }
+#status { font-size: 1.05rem; font-weight: 650; margin-top: 18px }
+#status:empty, #notice:empty, #key_error:empty { display: none }
+[data-state="valid"] { color: var(--accent) }
+[data-state="invalid"], #key_error { color: var(--danger) }
+[data-state="unknown"], #notice { color: var(--warning) }
+#details { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 20px }
+#preview { position: relative; width: min(168px, 100%); border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; margin: 0 auto 18px }
+canvas { display: block; width: 100%; height: auto }
+@media (prefers-reduced-motion: no-preference) {
+	#preview::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 70%, #06be9533); border-bottom: 2px solid #06be95; animation: scan 1.25s ease-in-out 2 both }
+	@keyframes scan { from { transform: translateY(-100%) } to { transform: translateY(100%) } }
+}
+dl { display: grid; grid-template-columns: minmax(96px, 25%) minmax(0, 1fr); gap: 12px; font-size: .9rem }
+dd { font-weight: 550; unicode-bidi: plaintext }
+.hash { font: .86rem/1.55 Consolas, monospace }
+#list { margin: 20px 0 }
+.key, .empty { border: 1px solid var(--line); background: var(--tint); padding: 10px; border-radius: 10px; margin-top: 8px }
+.key button { padding: 8px; font-size: .8rem }
+.empty { text-align: center; color: var(--sub); font-size: .9rem; padding: 24px 8px }
+aside .actions > button { flex: 1; white-space: nowrap }
+aside small { display: block; margin-top: 18px }
+dialog { width: min(520px, 92%) }
+dialog::backdrop { background: #07192d80 }
+textarea { font: .85rem/1.5 Consolas, monospace; margin: 18px 0; width: 100%; height: 224px; padding: 14px; resize: vertical }
+#key_error { margin: 0 0 12px }
+@media (max-width: 840px) {
+	.grid { grid-template-columns: minmax(0, 1fr) }
+	main { padding-top: 28px }
+	nav { min-height: 68px }
+}
+@media (max-width: 480px) {
+	.tag { font-size: .73rem }
+	.brand { font-size: 1.15rem; gap: 7px }
+	#theme { font-size: .78rem; padding: 8px }
+	dl { grid-template-columns: minmax(0, 1fr); gap: 3px }
+	dd { margin-bottom: 10px }
+	.key { flex-wrap: wrap }
+}
+</style>
+</head>
+<body>
+<header>
+	<nav aria-label="工具栏">
+		<div class="brand">
+			<svg aria-hidden="true" width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round">
+				<path d="M18 2 33 9v12L18 36 3 21V9Z"/><path d="m10 17 6 6 11-12"/>
+			</svg>
+			SealMark
+		</div>
+		<button id="theme"></button>
+	</nav>
+</header>
+<main>
+	<div class="eyebrow">OFFLINE VERIFIER</div>
+	<h1>PDF 印章验签</h1>
+	<p>导入签发方公钥，检查文件内容和印章签名。所有数据仅在本机处理。</p>
+	<div class="grid">
+		<section class="panel">
+			<div class="row"><h2>待验文件</h2><span class="tag">IMSL-v1</span></div>
+			<div id="drop">
+				<svg class="symbol" aria-hidden="true" width="68" height="72" viewBox="0 0 68 72" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+					<path d="M14 24V9q0-4 4-4h20l15 15v4M38 5v15h15M14 47v15q0 4 4 4h31q4 0 4-4V47"/>
+					<path d="M4 32v-4h5m50 0h5v4M4 40v4h5m50 0h5v-4M2 36h64M24 50h18m-18 6h10"/>
+				</svg>
+				<strong id="name">将 PDF 拖到这里</strong>
+				<small>支持含 SealMark 隐形签名的 PDF</small>
+				<button id="select" class="primary">选择 PDF（Select PDF）</button>
+				<input id="pdf" type="file" accept="application/pdf,.pdf" hidden>
+			</div>
+			<div role="status" aria-live="polite" id="status"></div>
+			<div id="details" hidden>
+				<div id="preview"><canvas id="logo" aria-label="从文件提取的印章"></canvas></div>
+				<dl id="fields"></dl>
+			</div>
+		</section>
+		<aside class="panel">
+			<div class="row"><h2>可信公钥</h2><span class="counter" id="count">0</span></div>
+			<p>请通过可信渠道核对签发方公钥。验签时会按 kid 自动匹配。</p>
+			<div id="list"></div>
+			<div class="actions">
+				<button id="import">导入（Import）</button>
+				<button id="paste">粘贴（Paste）</button>
+				<input id="pem" type="file" accept=".pem,.pub" multiple hidden>
+			</div>
+			<p id="notice" role="alert"></p>
+			<small>公钥保存在当前浏览器中。请勿在此输入私钥。</small>
+		</aside>
+	</div>
+</main>
+<dialog id="dialog" aria-labelledby="label">
+	<h2 id="label">粘贴公钥（Paste public keys）</h2>
+	<textarea aria-labelledby="label" id="text" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+	<p id="key_error" role="alert"></p>
+	<div class="actions">
+		<button id="add" class="primary">添加（Add）</button>
+		<button id="cancel">取消（Cancel）</button>
+	</div>
+</dialog>
+<script id="engine">
+"use strict";
+const ascii = s => new TextEncoder().encode(s);
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+function concat(...parts) {
+	const result = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
+	let start = 0;
+	for (const part of parts) {
+		result.set(part, start);
+		start += part.length;
+	}
+	return result;
+}
+
+function require_valid(condition, reason = "签章数据格式错误") {
+	if (!condition) {
+		throw new Error(reason);
+	}
+}
+
+// 每个 Keccak 通道存为低、高两个 32 位字，字节序与宿主机无关。
+const RC = [
+	0x00000001,0, 0x00008082,0, 0x0000808a,0x80000000, 0x80008000,0x80000000,
+	0x0000808b,0, 0x80000001,0, 0x80008081,0x80000000, 0x00008009,0x80000000,
+	0x0000008a,0, 0x00000088,0, 0x80008009,0, 0x8000000a,0,
+	0x8000808b,0, 0x0000008b,0x80000000, 0x00008089,0x80000000, 0x00008003,0x80000000,
+	0x00008002,0x80000000, 0x00000080,0x80000000, 0x0000800a,0, 0x8000000a,0x80000000,
+	0x80008081,0x80000000, 0x00008080,0x80000000, 0x80000001,0, 0x80008008,0x80000000
+];
+const ROT = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
+function sponge(rate = 136, suffix = 31) {
+	const a = new Int32Array(50), b = new Int32Array(50), c = new Int32Array(10);
+	let pos = 0, reading = false;
+	function permute() {
+		for (let r = 0; r < 48; r += 2) {
+			for (let i = 0; i < 10; i++) {
+				c[i] = a[i] ^ a[i + 10] ^ a[i + 20] ^ a[i + 30] ^ a[i + 40];
+			}
+			for (let x = 0; x < 5; x++) {
+				const left = (2 * x + 8) % 10, right = (2 * x + 2) % 10;
+				const dl = c[left] ^ (c[right] << 1) ^ (c[right + 1] >>> 31);
+				const dh = c[left + 1] ^ (c[right + 1] << 1) ^ (c[right] >>> 31);
+				for (let y = 0; y < 5; y++) {
+					const i = 2 * (x + 5 * y), j = 2 * (y + 5 * ((2 * x + 3 * y) % 5));
+					const n = ROT[i / 2], k = n & 31;
+					const lo = a[i] ^ dl, hi = a[i + 1] ^ dh;
+					const l = n >= 32 ? hi : lo, h = n >= 32 ? lo : hi;
+					b[j] = k ? (l << k) | (h >>> (32 - k)) : l;
+					b[j + 1] = k ? (h << k) | (l >>> (32 - k)) : h;
+				}
+			}
+			for (let y = 0; y < 50; y += 10) {
+				for (let x = 0; x < 10; x++) {
+					a[y + x] = b[y + x] ^ (~b[y + (x + 2) % 10] & b[y + (x + 4) % 10]);
+				}
+			}
+			a[0] ^= RC[r];
+			a[1] ^= RC[r + 1];
+		}
+		pos = 0;
+	}
+
+	function absorb(data) {
+		require_valid(!reading);
+		for (let i = 0; i < data.length; i++) {
+			a[pos >> 2] ^= data[i] << (8 * (pos & 3));
+			if (++pos === rate) {
+				permute();
+			}
+		}
+		return api;
+	}
+
+	function next() {
+		if (!reading) {
+			a[pos >> 2] ^= suffix << (8 * (pos & 3));
+			a[rate / 4 - 1] ^= 0x80000000;
+			reading = true;
+			permute();
+		}
+		if (pos === rate) {
+			permute();
+		}
+		const i = pos++;
+		return (a[i >> 2] >>> (8 * (i & 3))) & 255;
+	}
+	const api = { absorb, next, read: length => Uint8Array.from({ length }, next) };
+	return api;
+}
+const shake128 = (input, n) => sponge(168).absorb(input).read(n);
+const shake256 = (input, n) => sponge().absorb(input).read(n);
+const sha3_512 = input => sponge(72, 6).absorb(input).read(64);
+
+const Q = 8380417, G2 = 261888;
+const mod = n => ((n % Q) + Q) % Q;
+const ROOTS = new Int32Array(256);
+for (let i = 0, power = 1; i < 256; i++) {
+	let reverse = 0;
+	for (let j = 0; j < 8; j++) {
+		reverse = 2 * reverse + ((i >> j) & 1);
+	}
+	ROOTS[reverse] = power;
+	power = mod(power * 1753);
+}
+
+function ntt(input, inverse = false) {
+	const a = new Float64Array(input);
+	let root = inverse ? 255 : 1;
+	for (let stage = 0; stage < 8; stage++) {
+		const len = 1 << (inverse ? stage : 7 - stage);
+		for (let start = 0; start < 256; start += 2 * len) {
+			const zeta = inverse ? -ROOTS[root--] : ROOTS[root++];
+			for (let j = start; j < start + len; j++) {
+				const x = a[j], y = a[j + len];
+				if (inverse) {
+					a[j] = mod(x + y);
+					a[j + len] = mod(zeta * (x - y));
+				}
+				else {
+					const t = mod(zeta * y);
+					a[j] = mod(x + t);
+					a[j + len] = mod(x - t);
+				}
+			}
+		}
+	}
+	return inverse ? a.map(x => mod(x * 8347681)) : a;
+}
+
+function unpack(bytes, count, bits) {
+	let buffer = 0, available = 0, index = 0;
+	return Array.from({ length: count }, () => Float64Array.from({ length: 256 }, () => {
+		while (available < bits) {
+			buffer |= bytes[index++] << available;
+			available += 8;
+		}
+		const value = buffer & ((1 << bits) - 1);
+		available -= bits;
+		buffer >>>= bits;
+		return value;
+	}));
+}
+
+function challenge(seed) {
+	const stream = sponge().absorb(seed), signs = stream.read(8);
+	const c = new Int32Array(256);
+	for (let i = 207; i < 256; i++) {
+		let j;
+		do {
+			j = stream.next();
+		} while (j > i);
+		c[i] = c[j];
+		c[j] = 1 - 2 * ((signs[(i - 207) >> 3] >> ((i - 207) & 7)) & 1);
+	}
+	return ntt(c);
+}
+
+function ml_verify(pk, msg, sig, ctx = new Uint8Array()) {
+	if ((pk.length !== 1952) || (sig.length !== 3309) || (ctx.length > 255)) {
+		return false;
+	}
+	const digest = sig.subarray(0, 48), hint = sig.subarray(3248);
+	const z = unpack(sig.subarray(48), 5, 20).map(p => p.map(x => 524288 - x));
+	if (z.some(p => p.some(x => Math.abs(x) >= 524092))) {
+		return false;
+	}
+	const transformed = z.map(p => ntt(p)), c = challenge(digest);
+	const t = unpack(pk.subarray(32), 6, 10);
+	const packed = new Uint8Array(768);
+	let count = 0;
+	for (let row = 0; row < 6; row++) {
+		const end = hint[55 + row];
+		if ((end < count) || (end > 55)) {
+			return false;
+		}
+		// 所有普通乘积均小于 2^47，逐项模约简保持整数精确。
+		const sum = ntt(t[row]).map((x, j) => mod(-mod(c[j] * x) * 8192));
+		for (let col = 0; col < 5; col++) {
+			const stream = sponge(168).absorb(pk.subarray(0, 32)).absorb([col, row]);
+			for (let j = 0; j < 256;) {
+				const x = stream.next() | (stream.next() << 8) | ((stream.next() & 127) << 16);
+				if (x < Q) {
+					sum[j] = mod(sum[j] + x * transformed[col][j]);
+					j++;
+				}
+			}
+		}
+		const w = ntt(sum, true);
+		for (let j = 0; j < 256; j++) {
+			let high = Math.floor((w[j] + G2 - 1) / (2 * G2)) & 15;
+			if ((count < end) && (hint[count] === j)) {
+				const low = mod(w[j] - 2 * G2 * high + 4190208) - 4190208;
+				high = (high + (low > 0 ? 1 : -1)) & 15;
+				count++;
+			}
+			packed[128 * row + (j >> 1)] |= high << ((j & 1) * 4);
+		}
+		if (count !== end) {
+			return false;
+		}
+	}
+	if (hint.subarray(count, 55).some(x => x !== 0)) {
+		return false;
+	}
+	const mu = sponge().absorb(shake256(pk, 64)).absorb([0, ctx.length]).absorb(ctx).absorb(msg).read(64);
+	return hex(shake256(concat(mu, packed), 48)) === hex(digest);
+}
+
+function public_keys(pem) {
+	const pattern = /-----BEGIN PUBLIC KEY-----([A-Za-z0-9+/=\s]+)-----END PUBLIC KEY-----/g;
+	const found = Array.from(pem.matchAll(pattern));
+	require_valid(found.length && !pem.replace(pattern, "").trim(), "请仅导入 PUBLIC KEY 公钥");
+	return found.map(match => {
+		const der = Uint8Array.from(atob(match[1].replace(/\s/g, "")), c => c.charCodeAt(0));
+		require_valid((der.length === 1974) && (hex(der.subarray(0, 22)) === "308207b2300b0609608648016503040312038207a100"), "需要 ML-DSA-65 SPKI 公钥");
+		const pk = der.slice(22);
+		return { kid: hex(shake256(pk, 8)), pk, pem: match[0] };
+	});
+}
+
+function crc32(data) {
+	let crc = -1;
+	for (const byte of data) {
+		crc ^= byte;
+		for (let i = 0; i < 8; i++) {
+			crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+		}
+	}
+	return ~crc >>> 0;
+}
+
+function extract(rgb, masked, alpha, width, height) {
+	const dimensions = new Uint8Array(8), view = new DataView(dimensions.buffer);
+	view.setUint32(0, width);
+	view.setUint32(4, height);
+	const visible = alpha ? alpha.reduce((n, a) => n + (a >= 16 ? 3 : 0), 0) : rgb.length;
+	for (const capacity of new Set([visible, rgb.length])) {
+		if (capacity < 3329 * 8) {
+			continue;
+		}
+		const stream = sponge().absorb(ascii("IMSL-SCATTER-V1")).absorb(dimensions).absorb(alpha || []).absorb(masked);
+		const positions = new Uint32Array(capacity);
+		let offset = 0;
+		for (let i = 0; i < rgb.length; i++) {
+			if ((capacity === rgb.length) || (alpha[Math.floor(i / 3)] >= 16)) {
+				positions[offset++] = i;
+			}
+		}
+		const data = new Uint8Array(3329 + 65535);
+		let length = 16;
+		for (let i = 0; i < length * 8; i++) {
+			const range = capacity - i, limit = 4294967296 % range;
+			let word;
+			do {
+				word = (stream.next() | (stream.next() << 8) | (stream.next() << 16) | (stream.next() << 24)) >>> 0;
+			} while (word < limit);
+			const j = i + word % range;
+			data[i >> 3] |= (rgb[positions[j]] & 1) << (7 - (i & 7));
+			positions[j] = positions[i];
+			if (i === 127) {
+				const size = 3329 + 256 * data[14] + data[15];
+				if ((hex(data.subarray(0, 6)) !== "494d534c0101") || (size * 8 > capacity) || ((capacity !== visible) && (size * 8 <= visible))) {
+					break;
+				}
+				length = size;
+			}
+		}
+		if ((length > 16) && (crc32(data.subarray(0, length - 4)) === new DataView(data.buffer).getUint32(length - 4))) {
+			return { data: data.slice(0, length), capacity, full: capacity !== visible };
+		}
+	}
+	throw new Error("未找到完整的 IMSL-v1 载荷");
+}
+
+async function inflate(data, length) {
+	require_valid(Number.isSafeInteger(length) && (length > 0) && (length <= 268435456), "印章尺寸超出限制");
+	const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+	const bytes = new Uint8Array(length);
+	let offset = 0;
+	while (true) {
+		const { value, done } = await stream.read();
+		if (done) {
+			break;
+		}
+		if (offset + value.length > length) {
+			await stream.cancel();
+			throw new Error("解压长度超限");
+		}
+		bytes.set(value, offset);
+		offset += value.length;
+	}
+	require_valid(offset === length, "解压数据不完整");
+	return bytes;
+}
+
+// 只解析签章后固定的单 xref 格式。所有非印章对象直接按原始字节参与摘要。
+async function parse_pdf(bytes) {
+	const decoder = new TextDecoder("latin1");
+	const text = (start, end) => decoder.decode(bytes.subarray(start, end));
+	const head = /^%PDF-(?:1\.7|2\.\d)\n%âãÏÓ\n%IMSL-v1 ([1-9]\d*) (0|[1-9]\d*)\n/.exec(text(0, 128));
+	const tail = /\nstartxref\n([1-9]\d*)\n%%EOF\n$/.exec(text(-64));
+	require_valid(head && tail && (tail[0].length + tail.index === 64), "文件缺少签章标识或尾部异常");
+	const seal_id = Number(head[1]), mask_id = Number(head[2]), xref = Number(tail[1]);
+	const table = /^xref\n0 ([1-9]\d*)\n/.exec(text(xref, xref + 48));
+	require_valid(table, "xref 定位失败");
+	const count = Number(table[1]), first = xref + table[0].length;
+	const trailer = first + count * 20;
+	require_valid((count <= 2000001) && (trailer < bytes.length) && text(trailer, trailer + 32).startsWith("trailer\n<< /Size " + count + " "));
+	const entries = text(first, trailer);
+	let seal, mask, max_offset = 0;
+	for (let i = 0; i < count; i++) {
+		const entry = /^(\d{10}) (\d{5}) ([nf]) \n$/.exec(entries.slice(i * 20, (i + 1) * 20));
+		require_valid(entry, "xref 条目损坏");
+		if (entry[3] === "n") {
+			const start = Number(entry[1]), generation = Number(entry[2]);
+			const prefix = i + " " + generation + " obj\n";
+			require_valid((start < xref) && (text(start, start + prefix.length) === prefix), "xref 与对象头不一致");
+			max_offset = Math.max(max_offset, start);
+			const info = { start, generation, body: start + prefix.length };
+			if (i === seal_id) {
+				seal = info;
+			}
+			if (i === mask_id) {
+				mask = info;
+			}
+		}
+	}
+	require_valid(seal && (seal.start === max_offset) && (!mask_id || mask), "非单次签章结构");
+	function image_stream(info) {
+		const prefix = /^<< \/Length (0|[1-9]\d*) \/Type \/XObject \/Subtype \/Image \/Width ([1-9]\d*) \/Height ([1-9]\d*) \/BitsPerComponent 8 \/Filter \/FlateDecode \/ColorSpace /.exec(text(info.body, info.body + 256));
+		require_valid(prefix, "不支持的印章图像");
+		const size = Number(prefix[1]), width = Number(prefix[2]), height = Number(prefix[3]);
+		const suffix = "\nendstream\nendobj\n";
+		const end = info === seal ? xref - suffix.length : info.body + prefix[0].length + "/DeviceGray >>\nstream\n".length + size;
+		const begin = end - size;
+		const dict = text(info.body, begin);
+		require_valid((begin > info.body) && dict.endsWith(" >>\nstream\n") && (text(end, end + suffix.length) === suffix));
+		if (info !== seal) {
+			require_valid(dict === prefix[0] + "/DeviceGray >>\nstream\n");
+		}
+		else if (mask) {
+			require_valid(dict.includes(" /SMask " + mask_id + " " + mask.generation + " R "));
+		}
+		return { width, height, begin, end, digits: prefix[1].length, compressed: bytes.subarray(begin, end) };
+	}
+	const logo = image_stream(seal);
+	const { width, height } = logo;
+	const rgb = await inflate(logo.compressed, width * height * 3);
+	let alpha = null;
+	if (mask) {
+		const gray = image_stream(mask);
+		require_valid((gray.width === width) && (gray.height === height));
+		alpha = await inflate(gray.compressed, width * height);
+	}
+	const masked = rgb.map(b => b & 254);
+	const payload = extract(rgb, masked, alpha, width, height);
+	const length_start = seal.body + "<< /Length ".length;
+	const length = ascii(String(rgb.length));
+	const canonical_xref = logo.begin + rgb.length + length.length - logo.digits + (xref - logo.end);
+	const hash = sponge(72, 6).absorb(bytes.subarray(0, length_start)).absorb(length)
+		.absorb(bytes.subarray(length_start + logo.digits, logo.begin)).absorb(masked)
+		.absorb(bytes.subarray(logo.end, bytes.length - tail[1].length - 7))
+		.absorb(ascii(String(canonical_xref) + "\n%%EOF\n")).read(64);
+	return { width, height, rgb, alpha, hash, ...payload };
+}
+
+function metadata(raw) {
+	const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+	const meta = JSON.parse(source);
+	function quote(s) {
+		require_valid(typeof s === "string");
+		return '"' + s.replace(/["\\\x00-\x1f]/g, c => c.charCodeAt(0) < 32 ? "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0") : "\\" + c) + '"';
+	}
+	const claims = Object.keys(meta.claims).sort().map(k => quote(k) + ":" + quote(meta.claims[k]));
+	const fields = ["doc_id", "doc_type", "issuer", "issued_at"].map(k => quote(k) + ":" + quote(meta[k]));
+	require_valid(source === "{" + fields.join(",") + ',"claims":{' + claims.join(",") + "}}", "元数据不规范");
+	return meta;
+}
+
+async function verify_pdf(input, keys) {
+	const info = await parse_pdf(input);
+	const data = info.data, kid = hex(data.subarray(6, 14));
+	const raw = data.subarray(3325, -4);
+	const msg = concat(ascii("IMSL-V1\n"), data.subarray(0, 16), info.hash, raw);
+	const key = keys.get(kid);
+	const valid = !!key && ml_verify(key.pk, msg, data.subarray(16, 3325));
+	return { ...info, valid, known: !!key, kid, meta: metadata(raw), sha3: hex(info.hash), msg };
+}
+</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const keys = new Map();
+let selected = null, revision = 0, worker;
+function save(name, value) {
+	try {
+		localStorage.setItem("sealmark." + name, value);
+	}
+	catch {
+		el("notice").textContent = "浏览器存储不可用，更改仅在本次打开期间有效。";
+	}
+}
+function theme(dark) {
+	document.documentElement.dataset.theme = dark ? "dark" : "light";
+	el("theme").textContent = dark ? "浅色（Light）" : "深色（Dark）";
+}
+el("theme").onclick = () => {
+	const dark = document.documentElement.dataset.theme !== "dark";
+	theme(dark);
+	save("theme", dark ? "dark" : "light");
+};
+
+function draw_keys() {
+	el("count").textContent = keys.size;
+	el("list").replaceChildren();
+	if (!keys.size) {
+		const empty = document.createElement("div");
+		empty.className = "empty";
+		empty.textContent = "尚未添加公钥";
+		el("list").append(empty);
+	}
+	for (const [kid] of keys) {
+		const item = document.createElement("div");
+		item.className = "key";
+		const id = document.createElement("code"), remove = document.createElement("button");
+		id.textContent = kid;
+		remove.textContent = "移除（Remove）";
+		remove.setAttribute("aria-label", "移除公钥 " + kid);
+		remove.onclick = () => {
+			keys.delete(kid);
+			refresh();
+		};
+		item.append(id, remove);
+		el("list").append(item);
+	}
+}
+function refresh() {
+	el("notice").textContent = "";
+	save("keys", Array.from(keys.values(), key => key.pem).join("\n"));
+	draw_keys();
+	if (selected) {
+		scan(selected);
+	}
+}
+function add_keys(input) {
+	const fresh = new Map(keys);
+	for (const key of public_keys(input)) {
+		require_valid(!fresh.has(key.kid) || (hex(fresh.get(key.kid).pk) === hex(key.pk)), "kid 冲突");
+		fresh.set(key.kid, key);
+	}
+	for (const [id, key] of fresh) {
+		keys.set(id, key);
+	}
+}
+el("import").onclick = () => el("pem").click();
+el("pem").onchange = async event => {
+	try {
+		const files = Array.from(event.target.files);
+		if (files.length) {
+			add_keys((await Promise.all(files.map(f => f.text()))).join("\n"));
+			refresh();
+		}
+	}
+	catch (error) {
+		el("notice").textContent = error.message;
+	}
+	event.target.value = "";
+};
+el("paste").onclick = () => el("dialog").showModal();
+el("cancel").onclick = () => el("dialog").close();
+el("dialog").onclose = () => {
+	el("text").value = "";
+	el("key_error").textContent = "";
+};
+el("add").onclick = () => {
+	try {
+		add_keys(el("text").value);
+		el("dialog").close();
+		refresh();
+	}
+	catch (error) {
+		el("key_error").textContent = error.message;
+	}
+};
+function status_text(state, message) {
+	el("status").dataset.state = state;
+	el("status").textContent = message;
+}
+
+function render(info) {
+	const { meta, width, height, rgb, alpha, kid, valid, known } = info;
+	if (valid) {
+		status_text("valid", "签名有效 · 文件与可信公钥匹配");
+	}
+	else if (!known) {
+		status_text("unknown", "未验证 · 缺少匹配的公钥，下列信息未经认证");
+	}
+	else {
+		status_text("invalid", "签名无效 · 请勿信任下列信息");
+	}
+	const canvas = el("logo");
+	canvas.width = width;
+	canvas.height = height;
+	const ctx = canvas.getContext("2d"), pixels = ctx.createImageData(width, height);
+	for (let i = 0; i < width * height; i++) {
+		pixels.data[4 * i] = rgb[3 * i];
+		pixels.data[4 * i + 1] = rgb[3 * i + 1];
+		pixels.data[4 * i + 2] = rgb[3 * i + 2];
+		pixels.data[4 * i + 3] = alpha ? alpha[i] : 255;
+	}
+	ctx.putImageData(pixels, 0, 0);
+	const bits = info.data.length * 8;
+	const fields = [
+		["签发方", meta.issuer], ["文档编号", meta.doc_id], ["文档类型", meta.doc_type], ["签发时间", meta.issued_at],
+		["公钥 kid", kid], ["签名算法", "ML-DSA-65"], ["印章尺寸", width + " × " + height + " px"],
+		["LSB 用量", bits + " / " + info.capacity + " (" + (100 * bits / info.capacity).toFixed(2) + "%) · " + (info.full ? "全画布" : "可见区域")],
+		["SHA3-512", info.sha3], ["扩展声明", JSON.stringify(meta.claims, null, 2)]
+	];
+	el("fields").replaceChildren();
+	for (const [label, value] of fields) {
+		const term = document.createElement("dt"), detail = document.createElement("dd");
+		term.textContent = label;
+		detail.textContent = value || "—";
+		if ((label === "SHA3-512") || (label === "公钥 kid")) {
+			detail.className = "hash";
+		}
+		el("fields").append(term, detail);
+	}
+	el("details").hidden = false;
+}
+
+async function scan(file) {
+	selected = file;
+	const ticket = ++revision;
+	worker?.terminate();
+	el("details").hidden = true;
+	el("name").textContent = file.name;
+	status_text("busy", "正在提取印章并验签…");
+	try {
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		if (ticket !== revision) {
+			return;
+		}
+		const job = el("engine").textContent + '\nself.onmessage = async ({data}) => { try { self.postMessage(await verify_pdf(data.bytes, data.keys)); } catch (error) { self.postMessage({error: error.message}); } };';
+		const url = URL.createObjectURL(new Blob([job], { type: "text/javascript" }));
+		try {
+			worker = new Worker(url);
+		}
+		finally {
+			URL.revokeObjectURL(url);
+		}
+		worker.onerror = () => {
+			if (ticket === revision) {
+				status_text("invalid", "验签进程未能运行，请检查浏览器兼容性。");
+			}
+		};
+		worker.onmessage = ({ data }) => {
+			if (ticket !== revision) {
+				return;
+			}
+			worker.terminate();
+			if (data.error) {
+				status_text("invalid", "验签失败 · " + data.error);
+				return;
+			}
+			render(data);
+		};
+		worker.postMessage({ bytes, keys }, [bytes.buffer]);
+	}
+	catch (error) {
+		if (ticket === revision) {
+			status_text("invalid", "读取失败 · " + error.message);
+		}
+	}
+}
+el("select").onclick = () => el("pdf").click();
+el("pdf").onchange = event => {
+	if (event.target.files.length) {
+		scan(event.target.files[0]);
+	}
+	event.target.value = "";
+};
+for (const name of ["dragover", "drop"]) {
+	window.addEventListener(name, event => event.preventDefault());
+}
+el("drop").ondragover = () => el("drop").classList.add("over");
+el("drop").ondragleave = () => el("drop").classList.remove("over");
+el("drop").ondrop = event => {
+	el("drop").classList.remove("over");
+	if (event.dataTransfer.files.length === 1) {
+		scan(event.dataTransfer.files[0]);
+	}
+	else {
+		el("notice").textContent = "请每次拖入一个 PDF。";
+	}
+};
+theme(matchMedia("(prefers-color-scheme: dark)").matches);
+try {
+	const saved = localStorage.getItem("sealmark.theme");
+	if (saved) {
+		theme(saved === "dark");
+	}
+	const trusted = localStorage.getItem("sealmark.keys");
+	if (trusted) {
+		add_keys(trusted);
+	}
+}
+catch {
+	el("notice").textContent = "无法加载本地公钥，请重新导入。";
+}
+draw_keys();
+</script>
+</body>
+</html>

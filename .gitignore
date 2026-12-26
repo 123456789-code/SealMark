@@ -1,0 +1,13 @@
+﻿.vs/
+.vscode/
+bin/
+obj/
+node_modules/
+*.user
+*.suo
+keys/
+*.pem
+data/
+nupkg/
+output/
+*.local.pdf

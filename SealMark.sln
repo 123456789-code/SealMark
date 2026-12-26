@@ -1,0 +1,34 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SealMark.Core", "SealMark.Core\SealMark.Core.csproj", "{8EB2E283-2B03-4C1C-9DD1-8663689A7E80}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SealMark.Cli", "SealMark.Cli\SealMark.Cli.csproj", "{8EB2E283-2B03-4C1C-9DD1-8663689A7E81}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SealMark.Tests", "tests\SealMark.Tests\SealMark.Tests.csproj", "{8EB2E283-2B03-4C1C-9DD1-8663689A7E82}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SealMark.Studio", "SealMark.Studio\SealMark.Studio.csproj", "{8EB2E283-2B03-4C1C-9DD1-8663689A7E83}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E80}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E81}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E81}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E81}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E82}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E82}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E82}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E83}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E83}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E83}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8EB2E283-2B03-4C1C-9DD1-8663689A7E83}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
