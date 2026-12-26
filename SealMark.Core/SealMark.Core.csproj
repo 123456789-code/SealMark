@@ -22,7 +22,7 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 	</PropertyGroup>
 	<ItemGroup>
-		<None Include="..\README.md" Pack="true" PackagePath="\" />
-		<None Include="..\SealMark.Studio\Assets\sealmark.png" Pack="true" PackagePath="icon.png" />
+		<None Include="../README.md" Pack="true" PackagePath="/" />
+		<None Include="../SealMark.Studio/Assets/sealmark.png" Pack="true" PackagePath="icon.png" />
 	</ItemGroup>
 </Project>
